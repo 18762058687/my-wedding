@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>我们的婚礼请柬</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root {
+    --rose: #c9767d;
+    --rose-deep: #a8525a;
+    --gold: #c9a96e;
+    --gold-light: #e8d5a3;
+    --cream: #fdf8f0;
+    --cream-deep: #f5ebd9;
+    --ink: #3d2b2b;
+    --ink-soft: #6b5353;
+  }
+  * { -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+  .font-serif-cn { font-family: 'Songti SC', 'STSong', 'SimSun', serif; }
+  .font-script { font-family: 'Georgia', 'Times New Roman', serif; font-style: italic; }
+
+  /* ====== 信封封面 ====== */
+  #envelope-scene {
+    position: fixed; inset: 0; z-index: 100;
+    background: linear-gradient(135deg, #2a1515 0%, #4a2020 50%, #2a1515 100%);
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity .8s ease, visibility .8s ease;
+  }
+  #envelope-scene.opened { opacity: 0; visibility: hidden; pointer-events: none; }
+  .envelope-wrap {
+    position: relative;
+    width: 300px; height: 200px;
+    perspective: 1000px;
+  }
+  .envelope-body {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #e8d5a3, #c9a96e);
+    border-radius: 6px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.2);
+    overflow: hidden;
+  }
+  .envelope-body::before {
+    content: ''; position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    border-left: 150px solid transparent;
+    border-right: 150px solid transparent;
+    border-top: 100px solid #d4bb7c;
+    transform-origin: top;
+    transition: transform .8s cubic-bezier(.6,.1,.3,1);
+    z-index: 3;
+  }
+  .envelope-body::after {
+    content: ''; position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 48%, rgba(168,82,90,.3) 50%, transparent 52%);
+  }
+  .envelope-wrap.open .envelope-body::before { transform: translateX(-50%) rotateX(180deg); z-index: 1; }
+  .envelope-seal {
+    position: absolute; top: 70px; left: 50%;
+    transform: translateX(-50%);
+    width: 54px; height: 54px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #d4445c, #8b2030);
+    box-shadow: 0 4px 12px rgba(0,0,0,.4), inset 0 -3px 6px rgba(0,0,0,.3), inset 0 3px 6px rgba(255,255,255,.2);
+    z-index: 4;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold-light); font-size: 22px;
+    transition: opacity .4s;
+  }
+  .envelope-wrap.open .envelope-seal { opacity: 0; }
+  .envelope-letter {
+    position: absolute; top: 20px; left: 20px; right: 20px; bottom: 20px;
+    background: var(--cream);
+    border-radius: 4px;
+    z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transform: translateY(0);
+    transition: transform .9s cubic-bezier(.3,.8,.3,1) .3s;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  }
+  .envelope-wrap.open .envelope-letter { transform: translateY(-140px); }
+
+  /* ====== 花瓣飘落 ====== */
+  .petal {
+    position: fixed; top: -20px;
+    width: 14px; height: 14px;
+    background: radial-gradient(ellipse at 30% 30%, #f4c6cb, #c9767d);
+    border-radius: 150% 0 150% 0;
+    opacity: .7;
+    pointer-events: none;
+    z-index: 5;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10% { opacity: .7; }
+    90% { opacity: .5; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ====== 主内容 ====== */
+  .invitation-content { max-width: 480px; margin: 0 auto; padding-bottom: 60px; }
+
+  .hero-section {
+    position: relative;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background-image: url('https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80');
+    background-size: cover; background-position: center;
+    text-align: center; color: #fff;
+  }
+  .hero-section::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(61,43,43,.35) 0%, rgba(61,43,43,.55) 60%, rgba(61,43,43,.75) 100%);
+  }
+  .hero-inner { position: relative; z-index: 2; padding: 40px 24px; }
+
+  .ornament {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    color: var(--gold-light);
+  }
+  .ornament::before, .ornament::after {
+    content: ''; flex: 0 0 60px; height: 1px; background: currentColor; opacity: .6;
+  }
+
+  /* 倒计时 */
+  .countdown-box {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    max-width: 320px; margin: 24px auto 0;
+  }
+  .count-item {
+    background: rgba(255,255,255,.12);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 10px;
+    padding: 10px 4px;
+    text-align: center;
+  }
+  .count-num {
+    font-size: 28px; font-weight: 300;
+    font-family: 'Georgia', serif;
+    line-height: 1;
+  }
+  .count-label { font-size: 11px; margin-top: 4px; opacity: .8; letter-spacing: 2px; }
+
+  /* 章节通用 */
+  .section {
+    padding: 48px 28px;
+    position: relative;
+  }
+  .section-cream { background: var(--cream); }
+  .section-cream-deep { background: var(--cream-deep); }
+  .section-rose {
+    background: linear-gradient(135deg, #c9767d, #a8525a);
+    color: #fff;
+  }
+
+  .section-title {
+    text-align: center; margin-bottom: 28px;
+  }
+  .section-title-en {
+    font-family: 'Georgia', serif; font-style: italic;
+    font-size: 14px; letter-spacing: 3px;
+    color: var(--rose); text-transform: uppercase;
+  }
+  .section-rose .section-title-en { color: var(--gold-light); }
+  .section-title-cn {
+    font-size: 26px; font-weight: 400; margin-top: 6px;
+    font-family: 'Songti SC', 'STSong', serif;
+    letter-spacing: 4px;
+  }
+
+  /* 信息卡 */
+  .info-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 8px 32px rgba(201,118,125,.12);
+    text-align: center;
+    margin-bottom: 20px;
+    border: 1px solid rgba(201,169,110,.2);
+  }
+  .info-icon {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, #f4c6cb, #c9767d);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+  }
+
+  /* 时间线 */
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+  }
+  .timeline::before {
+    content: ''; position: absolute;
+    left: 8px; top: 8px; bottom: 8px;
+    width: 1px;
+    background: linear-gradient(180deg, var(--gold), var(--rose), var(--gold));
+  }
+  .timeline-item { position: relative; padding-bottom: 28px; }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-dot {
+    position: absolute; left: -28px; top: 4px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: var(--cream);
+    border: 2px solid var(--rose);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .timeline-dot::after {
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--rose);
+  }
+  .timeline-time {
+    font-family: 'Georgia', serif;
+    font-size: 18px; color: var(--rose-deep);
+    font-weight: 600;
+  }
+  .timeline-title { font-size: 16px; margin: 4px 0; font-weight: 500; }
+  .timeline-desc { font-size: 14px; color: var(--ink-soft); line-height: 1.6; }
+
+  /* 相册 */
+  .photo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .photo-card {
+    aspect-ratio: 3/4;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    background-size: cover; background-position: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,.12);
+  }
+  .photo-card.wide { grid-column: span 2; aspect-ratio: 16/9; }
+  .photo-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(61,43,43,.4));
+  }
+
+  /* 留言板 */
+  .msg-form {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 8px 32px rgba(201,118,125,.1);
+    margin-bottom: 20px;
+  }
+  .msg-input {
+    width: 100%;
+    border: 1px solid #ead8d8;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 15px;
+    outline: none;
+    background: #fdf8f5;
+    font-family: inherit;
+    color: var(--ink);
+    transition: border-color .2s;
+  }
+  .msg-input:focus { border-color: var(--rose); }
+  .msg-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px;
+    border: none; border-radius: 10px;
+    background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+    color: #fff;
+    font-size: 15px; font-weight: 500;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .msg-btn:active { transform: scale(.98); }
+  .msg-list { display: flex; flex-direction: column; gap: 12px; }
+  .msg-item {
+    background: #fff;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 4px 16px rgba(201,118,125,.08);
+    border-left: 3px solid var(--gold);
+  }
+  .msg-name { font-size: 14px; font-weight: 600; color: var(--rose-deep); }
+  .msg-text { font-size: 14px; color: var(--ink); margin-top: 4px; line-height: 1.6; }
+  .msg-date { font-size: 11px; color: #b5a0a0; margin-top: 6px; }
+
+  /* 底部按钮 */
+  .bottom-actions {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    z-index: 50;
+    background: rgba(253,248,240,.95);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(201,169,110,.2);
+    padding: 10px 20px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    display: flex; gap: 10px;
+    max-width: 480px; margin: 0 auto;
+  }
+  .action-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform .15s;
+  }
+  .action-btn:active { transform: scale(.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+    color: #fff;
+  }
+  .btn-secondary {
+    background: #fff;
+    color: var(--rose-deep);
+    border: 1px solid var(--rose);
+  }
+
+  /* 音乐按钮 */
+  .music-btn {
+    position: fixed; top: 20px; right: 20px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(201,118,125,.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.3);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    cursor: pointer;
+    animation: spin 6s linear infinite;
+    transition: opacity .5s ease, background .3s;
+    opacity: .85;
+  }
+  body.invite-open .music-btn {
+    background: rgba(255,255,255,.2);
+  }
+  .music-btn.paused { animation-play-state: paused; opacity: .5; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 弹窗提示 */
+  .toast {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.75); color: #fff;
+    padding: 12px 24px; border-radius: 24px;
+    font-size: 14px; z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s;
+  }
+  .toast.show { opacity: 1; }
+
+  /* 滚动提示 */
+  .scroll-hint {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    z-index: 2; color: rgba(255,255,255,.8);
+    font-size: 12px; letter-spacing: 3px;
+    text-align: center;
+    animation: bounce 2s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(8px); }
+  }
+
+  /* 地图 */
+  .map-placeholder {
+    width: 100%; height: 200px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f0e4d0, #e8d5a3);
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    color: var(--ink-soft);
+  }
+  .map-placeholder::before {
+    content:''; position: absolute; inset: 0;
+    background: 
+      linear-gradient(90deg, rgba(201,118,125,.15) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(rgba(201,118,125,.15) 1px, transparent 1px) 0 0/40px 40px;
+  }
+
+  /* 分隔装饰 */
+  .divider-ornament {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; padding: 8px 0;
+    color: var(--gold);
+  }
+  .divider-ornament .line {
+    flex: 1; height: 1px; max-width: 80px;
+    background: linear-gradient(90deg, transparent, currentColor, transparent);
+  }
+</style>
+</head>
+<body>
+
+<!-- 花瓣容器 -->
+<div id="petals"></div>
+
+<!-- 音乐按钮 -->
+<button class="music-btn paused" id="musicBtn" onclick="toggleMusic()" aria-label="音乐开关">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+</button>
+
+<!-- 信封封面 -->
+<div id="envelope-scene">
+  <div class="envelope-wrap" id="envelopeWrap">
+    <div class="envelope-body"></div>
+    <div class="envelope-letter">
+      <div class="font-serif-cn" style="font-size:20px;color:var(--rose-deep);letter-spacing:3px;">WEDDING</div>
+      <div style="font-size:12px;color:var(--gold);letter-spacing:4px;margin-top:8px;">我 们 结 婚 啦</div>
+      <div style="width:40px;height:1px;background:var(--gold);margin:12px 0;"></div>
+      <div style="font-size:13px;color:var(--ink-soft);">诚邀您见证我们的幸福</div>
+    </div>
+    <div class="envelope-seal">囍</div>
+  </div>
+  <button onclick="openEnvelope()" style="position:absolute;bottom:80px;left:50%;transform:translateX(-50%);padding:14px 40px;background:linear-gradient(135deg,#c9767d,#a8525a);color:#fff;border:none;border-radius:30px;font-size:15px;letter-spacing:4px;cursor:pointer;box-shadow:0 8px 24px rgba(168,82,90,.5);">
+    打 开 请 柬
+  </button>
+  <div style="position:absolute;bottom:40px;left:50%;transform:translateX(-50%);color:rgba(232,213,163,.6);font-size:12px;letter-spacing:3px;">
+    ♡ 轻触开启 ♡
+  </div>
+</div>
+
+<!-- 主内容 -->
+<div class="invitation-content" id="invitationContent">
+
+  <!-- Hero -->
+  <section class="hero-section">
+    <div class="hero-inner">
+      <div class="ornament" style="margin-bottom:24px;">
+        <span style="font-size:20px;">❧</span>
+      </div>
+      <div class="font-script" style="font-size:20px;letter-spacing:4px;opacity:.9;">We're Getting Married</div>
+      <div style="width:60px;height:1px;background:var(--gold-light);margin:20px auto;"></div>
+      <div class="font-serif-cn" style="font-size:35px;font-weight:400;letter-spacing:8px;line-height:1.2;text-shadow:0 2px 12px rgba(0,0,0,.3);" id="coupleNames">
+        郑冲冲 &amp; 魏雨晴
+      </div>
+      <div style="margin-top:24px;font-size:15px;letter-spacing:6px;opacity:.9;">
+        2026 · 10 · 03
+      </div>
+      <div style="margin-top:8px;font-size:13px;letter-spacing:3px;opacity:.7;">
+        星期六 · 八月廿三
+      </div>
+
+      <div class="countdown-box">
+        <div class="count-item"><div class="count-num" id="cd-days">00</div><div class="count-label">天</div></div>
+        <div class="count-item"><div class="count-num" id="cd-hours">00</div><div class="count-label">时</div></div>
+        <div class="count-item"><div class="count-num" id="cd-mins">00</div><div class="count-label">分</div></div>
+        <div class="count-item"><div class="count-num" id="cd-secs">00</div><div class="count-label">秒</div></div>
+      </div>
+    </div>
+    <div class="scroll-hint">
+      <div>向下滑动</div>
+      <div style="margin-top:4px;">︾</div>
+    </div>
+  </section>
+
+  <!-- 浪漫引言 -->
+  <section class="section section-cream">
+    <div class="section-title">
+      <div class="section-title-en">Our Story</div>
+      <div class="section-title-cn">执 子 之 手</div>
+    </div>
+    <div class="divider-ornament">
+      <span class="line"></span>
+      <span style="font-size:18px;">❦</span>
+      <span class="line"></span>
+    </div>
+    <p style="text-align:center;font-size:15px;line-height:2;color:var(--ink-soft);margin-top:20px;font-family:'Songti SC','STSong',serif;letter-spacing:1px;">
+      从相遇的那一刻起<br>
+      我们便知道<br>
+      彼此是生命中最美好的遇见<br>
+      从今往后<br>
+      愿以余生共白头
+    </p>
+  </section>
+
+  <!-- 婚礼信息 -->
+  <section class="section section-cream-deep">
+    <div class="section-title">
+      <div class="section-title-en">Wedding Details</div>
+      <div class="section-title-cn">婚 礼 详 情</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </div>
+      <div style="font-size:13px;color:var(--gold);letter-spacing:3px;">WEDDING DATE</div>
+      <div style="font-size:22px;font-weight:500;margin-top:8px;font-family:'Songti SC',serif;">2026年10月03日</div>
+      <div style="font-size:14px;color:var(--ink-soft);margin-top:4px;">星期六 · 中午 12:00 恭候入席</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      </div>
+      <div style="font-size:13px;color:var(--gold);letter-spacing:3px;">VENUE</div>
+      <div style="font-size:20px;font-weight:500;margin-top:8px;font-family:'Songti SC',serif;">花开嫁日(清江浦店)</div>
+      <div style="font-size:14px;color:var(--ink-soft);margin-top:6px;line-height:1.6;">繁花厅<br>江苏省淮安市清江浦区江浦区清江浦路与越秀路交叉口东120米</div>
+    </div>
+
+    <div class="map-placeholder" onclick="showToast('花开嫁日(清江浦店)，江苏省淮安市清江浦区江浦区清江浦路与越秀路交叉口东120米')">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:8px;position:relative;z-index:1;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div style="font-size:14px;position:relative;z-index:1;">点击查看地图位置</div>
+    </div>
+  </section>
+
+  <!-- 婚礼流程 -->
+  <section class="section section-cream">
+    <div class="section-title">
+      <div class="section-title-en">Schedule</div>
+      <div class="section-title-cn">婚 礼 流 程</div>
+    </div>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-time">08:00</div>
+        <div class="timeline-title">迎亲接新娘</div>
+        <div class="timeline-desc">新郎携伴郎团前往酒店接亲，完成堵门游戏</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-time">10:00</div>
+        <div class="timeline-title">外景拍摄</div>
+        <div class="timeline-desc">新人外景婚纱照拍摄，记录美好时刻</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-time">11:30</div>
+        <div class="timeline-title">宾客签到</div>
+        <div class="timeline-desc">贵宾签到入场，合影留念，入席就座</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-time">12:08</div>
+        <div class="timeline-title">婚礼仪式</div>
+        <div class="timeline-desc">新人入场、誓言交换、戒指仪式、父母敬茶</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-time">12:38</div>
+        <div class="timeline-title">喜宴开席</div>
+        <div class="timeline-desc">婚宴正式开始，新人敬酒，共享幸福时刻</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-time">14:30</div>
+        <div class="timeline-title">送客合影</div>
+        <div class="timeline-desc">婚宴结束，新人于门口送别宾客、派发喜糖</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 婚纱相册 -->
+  <section class="section section-cream-deep">
+    <div class="section-title">
+      <div class="section-title-en">Our Moments</div>
+      <div class="section-title-cn">我 们 的 时 光</div>
+    </div>
+    <div class="photo-grid">
+      <div class="photo-card wide" style="background-image:url('https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=800&q=80');"></div>
+      <div class="photo-card" style="background-image:url('https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=600&q=80');"></div>
+      <div class="photo-card" style="background-image:url('https://images.unsplash.com/photo-1606216794074-735e91aa2c92?w=600&q=80');"></div>
+      <div class="photo-card" style="background-image:url('https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=600&q=80');"></div>
+      <div class="photo-card" style="background-image:url('https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=600&q=80');"></div>
+    </div>
+  </section>
+
+  <!-- 祝福留言 -->
+  <section class="section section-cream" style="padding-bottom:100px;">
+    <div class="section-title">
+      <div class="section-title-en">Wishes</div>
+      <div class="section-title-cn">送 上 祝 福</div>
+    </div>
+
+    <div class="msg-form">
+      <input class="msg-input" id="msgName" type="text" placeholder="您的称呼" maxlength="20">
+      <textarea class="msg-input" id="msgText" placeholder="写下您的祝福…" rows="3" maxlength="200" style="margin-top:10px;resize:none;"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <label style="flex:1;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-soft);cursor:pointer;">
+          <input type="radio" name="attend" value="1" checked> 欣然出席
+        </label>
+        <label style="flex:1;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-soft);cursor:pointer;">
+          <input type="radio" name="attend" value="0"> 遗憾缺席
+        </label>
+      </div>
+      <button class="msg-btn" onclick="submitMsg()">送 上 祝 福 ♡</button>
+    </div>
+
+    <div class="msg-list" id="msgList"></div>
+  </section>
+
+  <!-- 底部致谢 -->
+  <section class="section section-rose" style="text-align:center;padding:40px 28px;">
+    <div style="font-size:28px;margin-bottom:12px;">❦</div>
+    <div class="font-serif-cn" style="font-size:20px;letter-spacing:4px;margin-bottom:12px;">感 恩 有 你</div>
+    <p style="font-size:14px;line-height:2;opacity:.9;font-family:'Songti SC',serif;letter-spacing:1px;">
+      感谢您在我们生命中<br>
+      留下的温暖印记<br>
+      期待在这特别的日子<br>
+      与您共同见证幸福
+    </p>
+    <div style="margin-top:24px;font-size:12px;opacity:.7;letter-spacing:2px;">
+      — 郑冲冲 &amp; 魏雨晴 敬邀 —
+    </div>
+  </section>
+
+</div>
+
+<!-- 底部操作栏 -->
+<div class="bottom-actions">
+  <a class="action-btn btn-secondary" href="https://www.amap.com/ssr/place/B0K6OHTAPZ?id=B0K6OHTAPZ&name=花开嫁日(清江浦店)&source=sug" style="text-decoration:none;">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+  导航
+  </a>
+  <button class="action-btn btn-primary" onclick="scrollToMsg()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    送上祝福
+  </button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== 花瓣飘落 ====== */
+function createPetals() {
+  const container = document.getElementById('petals');
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (6 + Math.random() * 8) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.width = p.style.height = (8 + Math.random() * 12) + 'px';
+    p.style.opacity = (0.3 + Math.random() * 0.4);
+    container.appendChild(p);
+  }
+}
+createPetals();
+
+/* ====== 信封开启 ====== */
+function openEnvelope() {
+  document.getElementById('envelopeWrap').classList.add('open');
+  setTimeout(() => {
+    document.getElementById('envelope-scene').classList.add('opened');
+    document.body.classList.add('invite-open');
+    try { startMusic(); } catch(e){}
+  }, 1200);
+}
+
+/* ====== 背景音乐 ====== */
+let audioCtx, musicPlaying = false;
+function startMusic() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    musicPlaying = true;
+    document.getElementById('musicBtn').classList.remove('paused');
+    playMelody();
+  } catch(e) {}
+}
+function toggleMusic() {
+  if (musicPlaying) {
+    musicPlaying = false;
+    document.getElementById('musicBtn').classList.add('paused');
+    if (audioCtx) audioCtx.suspend();
+  } else {
+    musicPlaying = true;
+    document.getElementById('musicBtn').classList.remove('paused');
+    if (audioCtx) audioCtx.resume(); else startMusic();
+  }
+}
+// 简单循环旋律（婚礼进行曲片段近似）
+function playMelody() {
+  if (!audioCtx) return;
+  const notes = [523.25, 659.25, 783.99, 659.25, 523.25, 392.00, 523.25, 659.25];
+  let i = 0;
+  function tick() {
+    if (!musicPlaying) { setTimeout(tick, 500); return; }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = notes[i % notes.length];
+    gain.gain.setValueAtTime(0, audioCtx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.06, audioCtx.currentTime + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.6);
+    i++;
+    setTimeout(tick, 700);
+  }
+  tick();
+}
+
+/* ====== 倒计时 ====== */
+function updateCountdown() {
+  const target = new Date('2026-10-03T12:00:00+08:00').getTime();
+  const now = Date.now();
+  let diff = Math.max(0, target - now);
+  const d = Math.floor(diff / 86400000); diff -= d * 86400000;
+  const h = Math.floor(diff / 3600000); diff -= h * 3600000;
+  const m = Math.floor(diff / 60000); diff -= m * 60000;
+  const s = Math.floor(diff / 1000);
+  document.getElementById('cd-days').textContent = String(d).padStart(2,'0');
+  document.getElementById('cd-hours').textContent = String(h).padStart(2,'0');
+  document.getElementById('cd-mins').textContent = String(m).padStart(2,'0');
+  document.getElementById('cd-secs').textContent = String(s).padStart(2,'0');
+}
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+/* ====== 留言板 ====== */
+const STORAGE_KEY = 'wxh:wedding-invite:v1';
+function loadMsgs() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return data.msgs || [
+      {name:'小明',text:'祝你们新婚快乐，永结同心！❤️',date:'2026-10-01',attend:'1'},
+      {name:'李姐',text:'终于等到这一天，祝福你们白头偕老！',date:'2026-10-02',attend:'1'},
+    ];
+  } catch(e) { return []; }
+}
+function saveMsgs(msgs) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({msgs})); } catch(e) {}
+}
+function renderMsgs() {
+  const list = document.getElementById('msgList');
+  const msgs = loadMsgs();
+  list.innerHTML = msgs.map(m => `
+    <div class="msg-item">
+      <div class="msg-name">${escapeHtml(m.name)} ${m.attend==='1' ? '<span style="color:var(--gold);font-size:12px;font-weight:400;margin-left:6px;">✓ 出席</span>' : '<span style="color:#999;font-size:12px;font-weight:400;margin-left:6px;">· 心意已到</span>'}</div>
+      <div class="msg-text">${escapeHtml(m.text)}</div>
+      <div class="msg-date">${m.date}</div>
+    </div>
+  `).join('');
+}
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function submitMsg() {
+  const name = document.getElementById('msgName').value.trim();
+  const text = document.getElementById('msgText').value.trim();
+  const attend = document.querySelector('input[name="attend"]:checked').value;
+  if (!name) { showToast('请留下您的称呼'); return; }
+  if (!text) { showToast('请写下您的祝福'); return; }
+  const msgs = loadMsgs();
+  msgs.unshift({
+    name, text, attend,
+    date: new Date().toISOString().slice(0,10)
+  });
+  saveMsgs(msgs);
+  renderMsgs();
+  document.getElementById('msgName').value = '';
+  document.getElementById('msgText').value = '';
+  showToast('感谢您的祝福 ♡');
+}
+renderMsgs();
+
+/* ====== Toast ====== */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ====== 滚动到留言 ====== */
+function scrollToMsg() {
+  document.querySelector('.msg-form').scrollIntoView({behavior:'smooth', block:'center'});
+  setTimeout(() => document.getElementById('msgName').focus(), 500);
+}
+</script>
+</body>
+</html>
+<!--27639213432573747210082409--><!--27741096682395614730082409--><!--28047137022395614730082409--><!--28455701652573747210082409-->
